@@ -11,16 +11,39 @@ type WebhookConfigurationService service
 var WebhookConfigurationEvents = []string{"oncall_change", "incident_create", "incident_acknowledge", "incident_resolve"}
 
 // WebhookConfiguration is an account-level outgoing webhook. Reads return
-// masked secrets, so a caller cannot send back what is stored: a nil secret is
-// left out of the request and keeps the stored value, a pointer to "" clears
-// it. An empty Filter clears the filter.
+// masked secrets, so a caller cannot send back what is stored: an empty
+// AuthSecretKey or APIKey is left out of the request and keeps the stored
+// value. To clear a stored secret, set ClearAuthSecretKey or ClearAPIKey (see
+// MarshalJSON). An empty Filter clears the filter.
 type WebhookConfiguration struct {
 	UniqueID      string   `json:"unique_id,omitempty"`
 	URL           string   `json:"url"`
 	Event         []string `json:"event"`
-	AuthSecretKey *string  `json:"auth_secret_key,omitempty"`
-	APIKey        *string  `json:"api_key,omitempty"`
+	AuthSecretKey string   `json:"auth_secret_key,omitempty"`
+	APIKey        string   `json:"api_key,omitempty"`
 	Filter        string   `json:"filter"`
+
+	ClearAuthSecretKey bool `json:"-"`
+	ClearAPIKey        bool `json:"-"`
+}
+
+// MarshalJSON sends an empty secret, which clears the stored one, when its
+// Clear flag is set. The fields stay plain strings so that callers written
+// against the first release of this type keep compiling.
+func (w WebhookConfiguration) MarshalJSON() ([]byte, error) {
+	type alias WebhookConfiguration
+	out := struct {
+		alias
+		AuthSecretKey *string `json:"auth_secret_key,omitempty"`
+		APIKey        *string `json:"api_key,omitempty"`
+	}{alias: alias(w)}
+	if w.AuthSecretKey != "" || w.ClearAuthSecretKey {
+		out.AuthSecretKey = &w.AuthSecretKey
+	}
+	if w.APIKey != "" || w.ClearAPIKey {
+		out.APIKey = &w.APIKey
+	}
+	return json.Marshal(out)
 }
 
 const webhookConfigurationsPath = "/api/v2/account/webhookconfiguration/"

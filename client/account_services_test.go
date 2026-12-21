@@ -195,24 +195,48 @@ func TestStakeholderTemplateGetUsesList(t *testing.T) {
 	}
 }
 
-// A nil secret keeps the stored value, so it must stay out of the request;
-// an empty one clears it, so it must be sent.
+// An empty secret keeps the stored value, so it must stay out of the request;
+// a Clear flag clears it, so an empty value must be sent; a value is sent as
+// it is. The fields are plain strings, as in the first release of the type.
 func TestWebhookConfigurationMarshalsSecrets(t *testing.T) {
-	body, err := json.Marshal(WebhookConfiguration{URL: "https://example.com/hook", Event: []string{"incident_create"}})
+	// through a pointer, as the service methods marshal it
+	body, err := json.Marshal(&WebhookConfiguration{URL: "https://example.com/hook", Event: []string{"incident_create"}})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if strings.Contains(string(body), "auth_secret_key") || strings.Contains(string(body), "api_key") {
-		t.Errorf("nil secrets must be omitted, got %s", body)
+		t.Errorf("empty secrets must be omitted, got %s", body)
+	}
+	if !strings.Contains(string(body), `"url":"https://example.com/hook"`) || !strings.Contains(string(body), `"filter":""`) {
+		t.Errorf("the other fields must be sent as before, got %s", body)
 	}
 
-	empty := ""
-	body, err = json.Marshal(WebhookConfiguration{AuthSecretKey: &empty, APIKey: &empty})
+	body, err = json.Marshal(&WebhookConfiguration{ClearAuthSecretKey: true, ClearAPIKey: true})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !strings.Contains(string(body), `"auth_secret_key":""`) || !strings.Contains(string(body), `"api_key":""`) {
-		t.Errorf("empty secrets must be sent, got %s", body)
+		t.Errorf("cleared secrets must be sent empty, got %s", body)
+	}
+	if strings.Contains(string(body), "Clear") {
+		t.Errorf("the Clear flags must not reach the API, got %s", body)
+	}
+
+	body, err = json.Marshal(&WebhookConfiguration{AuthSecretKey: "s3cret", APIKey: "k3y"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(body), `"auth_secret_key":"s3cret"`) || !strings.Contains(string(body), `"api_key":"k3y"`) {
+		t.Errorf("secrets must be sent, got %s", body)
+	}
+
+	// a read returns the masked value, or null for a secret that is not set
+	var read WebhookConfiguration
+	if err := json.Unmarshal([]byte(`{"url":"u","auth_secret_key":"********","api_key":null}`), &read); err != nil {
+		t.Fatal(err)
+	}
+	if read.AuthSecretKey != "********" || read.APIKey != "" {
+		t.Errorf("read = %+v", read)
 	}
 }
 

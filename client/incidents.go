@@ -52,6 +52,10 @@ type escalationPolicyObject struct {
 	Name     string `json:"name"`
 }
 
+// Incidents is an incident as the API returns it. MergedWith is the id of the
+// incident this one was merged into and TeamPriorityObject the incident's
+// priority; both are nil when the API sends null. Typed as strings they failed
+// every call for a merged incident or one with a priority.
 type Incidents struct {
 	Summary                string                 `json:"summary"`
 	IncidentNumber         int                    `json:"incident_number"`
@@ -63,7 +67,7 @@ type Incidents struct {
 	IncidentKey            string                 `json:"incident_key"`
 	Service                string                 `json:"service"`
 	Urgency                int                    `json:"urgency"`
-	MergedWith             string                 `json:"merged_with"`
+	MergedWith             *int                   `json:"merged_with"`
 	AssignedTo             string                 `json:"assigned_to"`
 	EscalationPolicy       string                 `json:"escalation_policy"`
 	EscalationPolicyObject escalationPolicyObject `json:"escalationPolicyObject"`
@@ -75,7 +79,7 @@ type Incidents struct {
 	Tags                   []IncidentTag          `json:"tags"`
 	SLA                    string                 `json:"sla"`
 	TeamPriority           string                 `json:"team_priority"`
-	TeamPriorityObject     string                 `json:"team_priority_object"`
+	TeamPriorityObject     *ReadPriority          `json:"team_priority_object"`
 	IncidentTypeID         string                 `json:"incident_type_id"`
 	CustomFields           json.RawMessage        `json:"custom_fields"`
 }
