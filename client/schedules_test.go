@@ -6,8 +6,7 @@ import (
 	"testing"
 )
 
-// A layer updated in place keeps its stored end time and restriction type
-// unless the keys are present, so both must be sent even when empty.
+// The end time and the restriction type are sent even when empty.
 func TestCreateLayersMarshalsClearableFields(t *testing.T) {
 	decode := func(layer CreateLayers) map[string]interface{} {
 		t.Helper()

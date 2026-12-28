@@ -1,14 +1,13 @@
 package client
 
 import (
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 )
 
-// An incident with a priority carries team_priority_object as an object, and
-// a merged one carries merged_with as a number. Either one used to fail the
-// decode, after the incident had already been created.
+// team_priority_object is an object and merged_with a number.
 func TestCreateIncidentDecodesPriorityAndMergedWith(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Write([]byte(`{"incident_number":42,"title":"db down","team_priority":"p-1","merged_with":7,
@@ -43,5 +42,34 @@ func TestCreateIncidentDecodesNullPriority(t *testing.T) {
 	}
 	if incident.TeamPriorityObject != nil || incident.MergedWith != nil {
 		t.Errorf("incident = %+v, want no priority object and no merge", incident)
+	}
+}
+
+// A move is addressed by the incident's unique_id and names the new service.
+func TestMoveIncident(t *testing.T) {
+	var got string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+		got = r.Method + " " + r.URL.Path + " " + string(body)
+		w.Write([]byte(`{"detail":"Incident moved","incident":42}`))
+	}))
+	defer server.Close()
+	c, _ := NewClient(&Config{BaseURL: server.URL, Token: "t"})
+
+	if err := c.Incidents.MoveIncident("inc-uid", "svc-uid"); err != nil {
+		t.Fatal(err)
+	}
+	if want := `POST /api/incidents/inc-uid/move/ {"service":"svc-uid"}`; got != want {
+		t.Errorf("request = %s, want %s", got, want)
+	}
+
+	refused := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusBadRequest)
+		w.Write([]byte(`{"detail":"Resolved incidents can't be moved."}`))
+	}))
+	defer refused.Close()
+	c, _ = NewClient(&Config{BaseURL: refused.URL, Token: "t"})
+	if err := c.Incidents.MoveIncident("inc-uid", "svc-uid"); err == nil {
+		t.Error("a refused move returned no error")
 	}
 }

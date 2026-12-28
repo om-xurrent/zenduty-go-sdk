@@ -6,7 +6,6 @@ import (
 	"net/http"
 )
 
-// doJSON sends body as JSON and decodes the response into out (nil skips it).
 func (c *Client) doJSON(method, path string, body, out interface{}) error {
 	res, err := c.newRequestDo(method, path, body)
 	if err != nil || out == nil {
@@ -17,10 +16,9 @@ func (c *Client) doJSON(method, path string, body, out interface{}) error {
 
 type NotificationRuleTemplateService service
 
-// NotificationRuleTemplate is one step of the notification rules a new user of
-// the account starts with: notify over ContactType (1 email, 2 sms, 3 phone,
-// 4 slack, 5 msteams, 6 push, 7 gchat) StartDelay minutes after an incident of
-// Urgency (0 low, 1 high) is assigned. The three values are unique together.
+// NotificationRuleTemplate is one of the notification rules a new user of the
+// account starts with. ContactType: 1 email, 2 sms, 3 phone, 4 slack,
+// 5 msteams, 6 push, 7 gchat. Urgency: 0 low, 1 high. StartDelay is in minutes.
 type NotificationRuleTemplate struct {
 	UniqueID    string `json:"unique_id,omitempty"`
 	Urgency     int    `json:"urgency"`
@@ -75,9 +73,7 @@ func (c *RestrictedEmailDomainService) GetRestrictedEmailDomain(id string) (*Res
 	return &d, c.client.doJSON("GET", restrictedEmailDomainsPath+id+"/", nil, &d)
 }
 
-// UpdateRestrictedEmailDomain sends the id in the body as well: the API's
-// duplicate check only leaves out the domain whose unique_id the body names,
-// so without it an update is refused as a duplicate of itself.
+// UpdateRestrictedEmailDomain sends the id in the body as well, as the API expects.
 func (c *RestrictedEmailDomainService) UpdateRestrictedEmailDomain(id string, domain *RestrictedEmailDomain) (*RestrictedEmailDomain, error) {
 	body := *domain
 	body.UniqueID = id
@@ -91,7 +87,6 @@ func (c *RestrictedEmailDomainService) DeleteRestrictedEmailDomain(id string) er
 
 type TeamStakeholderTemplateService service
 
-// TeamStakeholderTemplate is a stakeholder update template of one team.
 type TeamStakeholderTemplate struct {
 	UniqueID string `json:"unique_id,omitempty"`
 	Title    string `json:"title"`
@@ -122,11 +117,8 @@ func (c *TeamStakeholderTemplateService) DeleteTeamStakeholderTemplate(team, id 
 	return c.client.doJSON("DELETE", teamStakeholderTemplatesPath(team)+id+"/", nil, nil)
 }
 
-// PostmortemService configures postmortems: the account's custom fields, the
-// fields a team requires, and a team's postmortem templates.
 type PostmortemService service
 
-// Postmortem custom field types.
 const (
 	PostmortemFieldString  = 0
 	PostmortemFieldBoolean = 1
@@ -134,7 +126,6 @@ const (
 	PostmortemFieldDate    = 3
 )
 
-// PostmortemField is a custom postmortem field of the account.
 type PostmortemField struct {
 	UniqueID      string `json:"unique_id,omitempty"`
 	FieldName     string `json:"field_name"`
@@ -162,9 +153,8 @@ func (c *PostmortemService) GetPostmortemFields() ([]PostmortemField, error) {
 	return all, err
 }
 
-// GetPostmortemField finds one field through the list endpoint: the detail
-// GET is denied by the backend's object permission for this model (PATCH and
-// DELETE on it work). A missing id yields a 404 error.
+// GetPostmortemField reads the field through the list endpoint. A missing id
+// yields a 404 error.
 func (c *PostmortemService) GetPostmortemField(id string) (*PostmortemField, error) {
 	fields, err := c.GetPostmortemFields()
 	if err != nil {
@@ -216,9 +206,8 @@ func (c *PostmortemService) GetTeamRequiredPostmortemFields(team string) ([]Team
 	return all, err
 }
 
-// GetTeamRequiredPostmortemField finds one requirement through the list
-// endpoint: like GetPostmortemField, its detail GET is denied by the backend.
-// A missing id yields a 404 error.
+// GetTeamRequiredPostmortemField reads the requirement through the list
+// endpoint. A missing id yields a 404 error.
 func (c *PostmortemService) GetTeamRequiredPostmortemField(team, id string) (*TeamRequiredPostmortemField, error) {
 	required, err := c.GetTeamRequiredPostmortemFields(team)
 	if err != nil {
@@ -232,14 +221,12 @@ func (c *PostmortemService) GetTeamRequiredPostmortemField(team, id string) (*Te
 	return nil, &Error{Code: http.StatusNotFound, Message: fmt.Sprintf("required postmortem field %s not found", id)}
 }
 
-// DeleteTeamRequiredPostmortemField stops the team from requiring a field.
-// Unlike the read, the API addresses the delete by the unique_id of the
-// PostmortemField, not by the unique_id of the requirement.
+// DeleteTeamRequiredPostmortemField takes the unique_id of the
+// PostmortemField, not the unique_id of the requirement.
 func (c *PostmortemService) DeleteTeamRequiredPostmortemField(team, field string) error {
 	return c.client.doJSON("DELETE", teamRequiredPostmortemFieldsPath(team)+field+"/", nil, nil)
 }
 
-// PostmortemTemplate is a postmortem template of one team.
 type PostmortemTemplate struct {
 	UniqueID string `json:"unique_id,omitempty"`
 	Title    string `json:"title"`

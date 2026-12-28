@@ -19,13 +19,9 @@ type Users struct {
 	UniqueID string `json:"unique_id,omitempty"`
 }
 
-// Overrides is one schedule override. On update the API matches overrides by
-// UniqueID and deletes every stored override missing from the payload. EndTime
-// is omitted when empty so a legacy override without an end can be sent back.
-//
-// ScheduleLayer is the unique_id of the layer the override is limited to; an
-// override without one covers the whole schedule. A nil ScheduleLayer is left
-// out of the request and keeps the stored layer, a pointer to "" clears it.
+// Overrides is one schedule override. A schedule update matches overrides by
+// UniqueID and deletes the stored ones that are left out. A nil ScheduleLayer
+// keeps the stored layer, a pointer to "" makes the override schedule-wide.
 type Overrides struct {
 	Name          string  `json:"name"`
 	User          string  `json:"user"`
@@ -51,9 +47,9 @@ type CreateUserLayer struct {
 	User string `json:"user"`
 }
 
-// CreateLayers is the write shape of a layer. On update the API matches layers
-// by UniqueID: a layer sent without one is created, and every stored layer
-// whose UniqueID is missing from the payload is deactivated.
+// CreateLayers is the write shape of a layer. A schedule update matches layers
+// by UniqueID: one sent without it is created, and stored layers that are left
+// out are deactivated.
 type CreateLayers struct {
 	ShiftLength       int               `json:"shift_length"`
 	Name              string            `json:"name"`
@@ -65,9 +61,7 @@ type CreateLayers struct {
 	UniqueID          string            `json:"unique_id,omitempty"`
 }
 
-// MarshalJSON sends an empty RotationEndTime as null. A layer updated in place
-// keeps its stored end time when the key is absent, so omitting it could never
-// clear one.
+// MarshalJSON sends an empty RotationEndTime as null, which clears it.
 func (l CreateLayers) MarshalJSON() ([]byte, error) {
 	type alias CreateLayers
 	out := struct {
@@ -81,7 +75,7 @@ func (l CreateLayers) MarshalJSON() ([]byte, error) {
 }
 
 // CreateSchedule is the write shape of a schedule. A nil ShiftTimeInDST leaves
-// the daylight-saving setting as it is (the API turns it on for new schedules).
+// the setting as it is.
 type CreateSchedule struct {
 	Name           string         `json:"name"`
 	Description    string         `json:"description"`

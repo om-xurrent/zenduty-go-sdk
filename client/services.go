@@ -126,12 +126,9 @@ func (c *Service) DeleteService(team string, id string) error {
 	return nil
 }
 
-// MoveService moves a service from team to another team of the account. The
-// service keeps its unique_id and its integrations keep their keys. What it
-// used from the old team is replaced by the values in move or removed:
-// acknowledgement timeout rules by priority, alert rule actions that point at
-// the old team, and the service's place in the old team's maintenance windows
-// and workflows.
+// MoveService moves a service to another team of the account. The service
+// keeps its unique_id and its integrations keep their keys. What it used from
+// the old team is replaced by the values in move, or removed.
 func (c *Service) MoveService(team, id string, move *ServiceMove) error {
 	path := fmt.Sprintf("/api/account/teams/%s/services/%s/move/", team, id)
 	_, err := c.client.newRequestDo("POST", path, move)

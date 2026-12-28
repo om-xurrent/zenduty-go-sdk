@@ -20,8 +20,7 @@ type AddRoleToUser struct {
 }
 
 // PermissionCatalogue lists the permission keys the API accepts for account
-// roles and for team-level permissions. A key outside these lists is dropped
-// without an error when a role or a team's permissions are written.
+// roles and for team-level permissions.
 type PermissionCatalogue struct {
 	AccountRole []string `json:"api_permissions"`
 	Team        []string `json:"api_teams_permissions"`

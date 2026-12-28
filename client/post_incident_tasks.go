@@ -14,9 +14,8 @@ type AssignedToObj struct {
 	UserName  string `json:"username"`
 }
 
-// PostIncidentTaskObj is a post-incident task. AssignedTo has no omitempty:
-// the API reads an empty value as "unassigned", and leaving the key out of an
-// update keeps the current assignee.
+// PostIncidentTaskObj is a post-incident task. AssignedTo is always sent: an
+// empty value unassigns the task.
 type PostIncidentTaskObj struct {
 	UniqueID      string        `json:"unique_id,omitempty"`
 	Title         string        `json:"title"`
@@ -171,8 +170,6 @@ func (c *PostIncidentTaskService) GetPostIncidentTaskLinks(team, task, kind stri
 	return all, err
 }
 
-// CreatePostIncidentTaskLink links the incident or postmortem with unique_id
-// target to a task.
 func (c *PostIncidentTaskService) CreatePostIncidentTaskLink(team, task, kind, target string) (*PostIncidentTaskLink, error) {
 	link := PostIncidentTaskLink{Incident: target}
 	if kind == PostIncidentTaskPostmortems {

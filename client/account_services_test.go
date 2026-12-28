@@ -195,9 +195,7 @@ func TestStakeholderTemplateGetUsesList(t *testing.T) {
 	}
 }
 
-// An empty secret keeps the stored value, so it must stay out of the request;
-// a Clear flag clears it, so an empty value must be sent; a value is sent as
-// it is. The fields are plain strings, as in the first release of the type.
+// An empty secret is left out, a Clear flag sends an empty one, a value is sent.
 func TestWebhookConfigurationMarshalsSecrets(t *testing.T) {
 	// through a pointer, as the service methods marshal it
 	body, err := json.Marshal(&WebhookConfiguration{URL: "https://example.com/hook", Event: []string{"incident_create"}})
@@ -298,8 +296,7 @@ func TestGetPermissionCatalogue(t *testing.T) {
 	}
 }
 
-// The detail GET is forbidden for postmortem fields, so Get goes through the
-// list and reports a missing id as a 404.
+// Get goes through the list and reports a missing id as a 404.
 func TestPostmortemFieldGetUsesList(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/api/postmortem/account_level_field/" {
@@ -319,8 +316,8 @@ func TestPostmortemFieldGetUsesList(t *testing.T) {
 	}
 }
 
-// An update names its own id in the body, or the API refuses it as a
-// duplicate of itself; a requirement is deleted by the id of its field.
+// An update names its own id in the body; a requirement is deleted by the id
+// of its field.
 func TestAccountConfigurationRequestShapes(t *testing.T) {
 	var calls []string
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

@@ -9,10 +9,9 @@ import (
 
 type IncidentService service
 
-// Incident is the create payload. The optional fields are left out when
-// empty: the API then takes the escalation policy, SLA and priority of the
-// service. Tags are team tag unique_ids; CustomFields is a JSON object of
-// custom field keys to values.
+// Incident is the create payload. Optional fields left empty take the values
+// of the service. Tags are team tag unique_ids; CustomFields is a JSON object
+// of custom field keys to values.
 type Incident struct {
 	Service          string          `json:"service"`
 	EscalationPolicy string          `json:"escalation_policy"`
@@ -52,10 +51,6 @@ type escalationPolicyObject struct {
 	Name     string `json:"name"`
 }
 
-// Incidents is an incident as the API returns it. MergedWith is the id of the
-// incident this one was merged into and TeamPriorityObject the incident's
-// priority; both are nil when the API sends null. Typed as strings they failed
-// every call for a merged incident or one with a priority.
 type Incidents struct {
 	Summary                string                 `json:"summary"`
 	IncidentNumber         int                    `json:"incident_number"`
@@ -93,8 +88,6 @@ type IncidentPagination struct {
 
 // IncidentStatus is the PATCH payload for incident updates. Urgency is a
 // pointer because 0 (low) is a valid value that must survive serialization.
-// The other pointers are left out of the request when nil, so only the fields
-// that are set change.
 type IncidentStatus struct {
 	Status           int     `json:"status,omitempty"`
 	Urgency          *int    `json:"urgency,omitempty"`
@@ -387,11 +380,19 @@ func (c *IncidentService) GetIncientAlerts(incidentNumber string) (*IncidentAler
 	return &r, nil
 }
 
-// UpdateIncidentCustomFields sets custom field values on an incident. values
-// is a JSON object of custom field keys to values; the API merges it into the
-// stored values, so keys that are not sent keep what they have.
+// UpdateIncidentCustomFields merges values, a JSON object of custom field keys
+// to values, into the custom fields of an incident.
 func (c *IncidentService) UpdateIncidentCustomFields(incidentNumber string, values json.RawMessage) error {
 	path := fmt.Sprintf("/api/incidents/%s/custom_fields/", incidentNumber)
 	_, err := c.client.newRequestDo("PATCH", path, map[string]json.RawMessage{"custom_fields": values})
+	return err
+}
+
+// MoveIncident moves an open incident to another service of the account and
+// pages that service's on-call. The incident is addressed by its unique_id,
+// not its number.
+func (c *IncidentService) MoveIncident(incidentUniqueID, service string) error {
+	path := fmt.Sprintf("/api/incidents/%s/move/", incidentUniqueID)
+	_, err := c.client.newRequestDo("POST", path, map[string]string{"service": service})
 	return err
 }

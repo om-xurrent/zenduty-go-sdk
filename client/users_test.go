@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-// The API reads the name from a nested "user" object; sent flat it is ignored.
+// The name is sent nested under "user".
 func TestUpdateUserNestsName(t *testing.T) {
 	var got string
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
